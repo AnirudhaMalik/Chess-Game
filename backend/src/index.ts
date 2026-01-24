@@ -1,0 +1,31 @@
+import { WebSocketServer } from "ws";
+import { GameManager } from "./gameManager.js";
+
+const wss = new WebSocketServer({ port: 8080 });
+
+const gameManager = new GameManager();
+
+wss.on("connection", function connection(socket) {
+  console.log("New Client connected");
+  socket.on("error", function err(error) {
+    console.log(error.message);
+  });
+
+  socket.on("message", function message(data) {
+    const msg = JSON.parse(data.toString());
+
+    switch (msg.type) {
+      case "INIT_GAME":
+        gameManager.addUser(socket);
+        break;
+
+      default:
+        socket.send(
+          JSON.stringify({
+            type: "ERROR",
+            message: "Unknown message type",
+          }),
+        );
+    }
+  });
+});
