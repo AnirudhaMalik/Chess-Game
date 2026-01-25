@@ -4,42 +4,70 @@ import { uniqueIdGenerator } from "./utils.js";
 
 export class GameManager {
   //All connected Users === UserId -> User
-  private connectedUsers: Map<UserId, User> = new Map();
+  private connectedUsers: Map<WebSocket, User> = new Map();
   //All pending Users === [user1, user2,user3]
-  private pendingUser: UserId[] = [];
+  private pendingUser: Set<WebSocket> = new Set();
   //Tracks all the games currently being played
   private games: Map<GameId, Game> = new Map();
 
   //Add user to the connectedUsers and pending users
   addUser(socket: WebSocket) {
+    const isPresent = this.connectedUsers.has(socket);
+    if (isPresent) {
+      console.log("User already exists");
+      return;
+    }
+
     const userId = uniqueIdGenerator(10);
 
-    this.connectedUsers.set(userId, {
+    this.connectedUsers.set(socket, {
       id: userId,
       socket: socket,
     });
 
     console.log("User added to the connected Users");
-    this.pendingUser.push(userId);
+    this.pendingUser.add(socket);
     console.log("User added to the pending Users");
-
-    //Checks if the player can play the match or should wait
-    if (this.pendingUser.length < 2) return;
-
-    const player1 = this.pendingUser.shift()!;
-    const player2 = this.pendingUser.shift()!;
-
-    console.log('Create Game called')
-    this.createGame(player1, player2);
   }
 
   //Remove Users from connectedUsers and pending users
-  removeUser(userId: UserId) {
-    this.connectedUsers.delete(userId);
-    this.pendingUser = this.pendingUser.filter((x) => x !== userId);
+  removeUser(socket: WebSocket) {
+    this.connectedUsers.delete(socket);
+    this.pendingUser.delete(socket);
   }
 
-  createGame(player1: UserId, player2: UserId) {
+  initGame(socket: WebSocket) {
+    const isPresent = this.connectedUsers.has(socket);
+    if (!isPresent) {
+      console.log("User is not present");
+      return;
+    }
+    const isPending = this.pendingUser.has(socket);
+    if(!isPending){
+      console.log("User not in pending queue")
+      return
+    }
+    //Checks if the player can play the match or should wait
+    if (this.pendingUser.size < 2) return;
+
+    const iterator = this.pendingUser.values();
+
+    const player1 = iterator.next().value;
+    const player2 = iterator.next().value;
+
+    if (!player1 || !player2) {
+      console.log("Not enough valid players");
+      return;
+    }
+
+    this.pendingUser.delete(player1);
+    this.pendingUser.delete(player2);
+
+    console.log("Create Game called");
+    this.createGame(player1, player2);
+  }
+
+  createGame(player1: WebSocket, player2: WebSocket) {
     const gameId = uniqueIdGenerator(10);
 
     const game: Game = {

@@ -5,10 +5,12 @@ export type GameId = string;
 
 export interface Game {
   id: GameId;
-  player1: UserId;
-  player2: UserId;
+  player1: WebSocket;
+  player2: WebSocket;
   gameStatus: "waiting" | "active" | "finished";
-  currentState: "";
+  currentState?: "";
+  currentTimeStamp?: Date;
+  currentTurn?: "black" | "white";
 }
 
 export interface User {

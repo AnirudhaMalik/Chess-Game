@@ -15,8 +15,12 @@ wss.on("connection", function connection(socket) {
     const msg = JSON.parse(data.toString());
 
     switch (msg.type) {
-      case "INIT_GAME":
+      case "Add_USER":
         gameManager.addUser(socket);
+        break;
+
+      case "INIT_GAME":
+        gameManager.initGame(socket);
         break;
 
       default:
