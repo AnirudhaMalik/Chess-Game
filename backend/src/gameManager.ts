@@ -53,7 +53,7 @@ export class GameManager {
     const opponentUser = this.connectedUsers.get(opponent);
 
     if (opponentUser) {
-      opponentUser.gameId = "";
+      delete opponentUser.gameId
     }
     this.games.delete(user.gameId);
     this.connectedUsers.delete(socket);
@@ -97,12 +97,28 @@ export class GameManager {
       id: gameId,
       player1: player1,
       player2: player2,
+      player1Color: "white",
+      player2Color: "black",
       gameStatus: "active",
       currentState: "",
     };
 
     this.games.set(gameId, game);
     console.log("New Game created");
+    player1.send(
+      JSON.stringify({
+        type: "GAME_START",
+        gameId,
+        color: "white",
+      }),
+    );
+    player2.send(
+      JSON.stringify({
+        type: "GAME_START",
+        gameId,
+        color: "black",
+      }),
+    );
 
     const user1 = this.connectedUsers.get(player1);
     const user2 = this.connectedUsers.get(player2);
