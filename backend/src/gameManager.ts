@@ -1,6 +1,7 @@
 import { WebSocket } from "ws";
-import type { User, UserId, Game, GameId } from "./types.js";
+import type { User, UserId, Game, GameId, Color } from "./types.js";
 import { uniqueIdGenerator } from "./utils.js";
+import { Chess } from "chess.js";
 
 export class GameManager {
   //All connected Users === UserId -> User
@@ -53,10 +54,50 @@ export class GameManager {
     const opponentUser = this.connectedUsers.get(opponent);
 
     if (opponentUser) {
-      delete opponentUser.gameId
+      delete opponentUser.gameId;
     }
     this.games.delete(user.gameId);
     this.connectedUsers.delete(socket);
+  }
+
+  createGame(player1: WebSocket, player2: WebSocket) {
+    const gameId = uniqueIdGenerator(10);
+    const chess = new Chess();
+
+    const game: Game = {
+      id: gameId,
+      player1: player1,
+      player2: player2,
+      player1Color: "white",
+      player2Color: "black",
+      gameStatus: "active",
+      chess: chess,
+      currentTurn: "white",
+    };
+
+    this.games.set(gameId, game);
+    console.log("New Game created");
+    player1.send(
+      JSON.stringify({
+        type: "GAME_START",
+        gameId,
+        color: "white",
+      }),
+    );
+    player2.send(
+      JSON.stringify({
+        type: "GAME_START",
+        gameId,
+        color: "black",
+      }),
+    );
+
+    const user1 = this.connectedUsers.get(player1);
+    const user2 = this.connectedUsers.get(player2);
+
+    if (user1) user1.gameId = gameId;
+    if (user2) user2.gameId = gameId;
+    console.log("User gameId updated");
   }
 
   initGame(socket: WebSocket) {
@@ -90,43 +131,65 @@ export class GameManager {
     this.createGame(player1, player2);
   }
 
-  createGame(player1: WebSocket, player2: WebSocket) {
-    const gameId = uniqueIdGenerator(10);
+  handleMove(player: WebSocket, from: string, to: string) {
+    const user = this.connectedUsers.get(player);
+    if (!user || !user.gameId) {
+      console.log("User not found");
+      return;
+    }
 
-    const game: Game = {
-      id: gameId,
-      player1: player1,
-      player2: player2,
-      player1Color: "white",
-      player2Color: "black",
-      gameStatus: "active",
-      currentState: "",
-    };
+    const game = this.games.get(user.gameId);
+    if (!game || game.gameStatus !== "active") {
+      console.log("Game do not exist");
+      return;
+    }
 
-    this.games.set(gameId, game);
-    console.log("New Game created");
-    player1.send(
-      JSON.stringify({
-        type: "GAME_START",
-        gameId,
-        color: "white",
-      }),
-    );
-    player2.send(
-      JSON.stringify({
-        type: "GAME_START",
-        gameId,
-        color: "black",
-      }),
-    );
+    let playerColor: Color | null = null;
 
-    const user1 = this.connectedUsers.get(player1);
-    const user2 = this.connectedUsers.get(player2);
+    if (game.player1 === player) {
+      playerColor = game.player1Color;
+    } else {
+      playerColor = game.player2Color;
+    }
 
-    if (user1) user1.gameId = gameId;
-    if (user2) user2.gameId = gameId;
-    console.log("User gameId updated");
+    if (playerColor !== game.currentTurn) {
+      console.log("Not your turn");
+      return;
+    }
+
+    const move = game.chess.move({ from, to });
+    if (!move) {
+      player.send(
+        JSON.stringify({
+          type: "INVALID_MOVE",
+          reason: "Illegal Move",
+        }),
+      );
+      return;
+    }
+
+    game.currentTurn = game.currentTurn === "black" ? "white" : "black";
+
+    const payload = JSON.stringify({
+      type: "Move Made",
+      from,
+      to,
+      fen: game.chess.fen(),
+      nextTurn: game.currentTurn,
+    });
+
+    game.player1.send(payload);
+    game.player2.send(payload);
+
+    if (game.chess.isGameOver()) {
+      const result = JSON.stringify({
+        type: "GAME_OVER",
+        reason: game.chess.isCheckmate() ? "checkmate" : "draw",
+      });
+
+      game.player1.send(result);
+      game.player2.send(result);
+      game.gameStatus = "finished";
+    }
   }
-
-  handleMove() {}
 }

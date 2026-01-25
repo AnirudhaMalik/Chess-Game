@@ -23,6 +23,10 @@ wss.on("connection", function connection(socket) {
         gameManager.initGame(socket);
         break;
 
+      case "Make_Move":
+        gameManager.handleMove(socket,'','');
+        break;
+
       default:
         socket.send(
           JSON.stringify({
