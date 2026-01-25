@@ -32,8 +32,31 @@ export class GameManager {
 
   //Remove Users from connectedUsers and pending users
   removeUser(socket: WebSocket) {
-    this.connectedUsers.delete(socket);
+    const user = this.connectedUsers.get(socket);
+    if (!user) {
+      console.log("No user found");
+      return;
+    }
     this.pendingUser.delete(socket);
+
+    if (!user.gameId) {
+      this.connectedUsers.delete(socket);
+      return;
+    }
+    const game = this.games.get(user.gameId);
+    if (!game) {
+      this.connectedUsers.delete(socket);
+      return;
+    }
+    const opponent = socket === game.player1 ? game.player2 : game.player1;
+
+    const opponentUser = this.connectedUsers.get(opponent);
+
+    if (opponentUser) {
+      opponentUser.gameId = "";
+    }
+    this.games.delete(user.gameId);
+    this.connectedUsers.delete(socket);
   }
 
   initGame(socket: WebSocket) {
@@ -43,9 +66,9 @@ export class GameManager {
       return;
     }
     const isPending = this.pendingUser.has(socket);
-    if(!isPending){
-      console.log("User not in pending queue")
-      return
+    if (!isPending) {
+      console.log("User not in pending queue");
+      return;
     }
     //Checks if the player can play the match or should wait
     if (this.pendingUser.size < 2) return;
