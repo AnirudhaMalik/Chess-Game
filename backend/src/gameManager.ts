@@ -157,7 +157,18 @@ export class GameManager {
       return;
     }
 
-    const move = game.chess.move({ from, to });
+    let move;
+    try {
+      move = game.chess.move({ from, to });
+    } catch (err) {
+      player.send(
+        JSON.stringify({
+          type: "INVALID_MOVE",
+          reason: "Illegal move",
+        }),
+      );
+      return;
+    }
     if (!move) {
       player.send(
         JSON.stringify({
@@ -165,7 +176,7 @@ export class GameManager {
           reason: "Illegal Move",
         }),
       );
-      return;
+      return; 
     }
 
     game.currentTurn = game.currentTurn === "black" ? "white" : "black";

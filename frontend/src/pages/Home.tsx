@@ -1,4 +1,7 @@
+import { useNavigate } from "react-router-dom";
+
 export const Home = () => {
+  const navigate = useNavigate()
   return (
     <div className="h-screen bg-slate-900 flex justify-center items-center gap-12">
       <div>
@@ -8,7 +11,7 @@ export const Home = () => {
         <h1 className="text-3xl text-white font-extrabold">
           Play Chess Online
         </h1>
-        <button className="text-white bg-[#74ab49] rounded-sm py-2 px-6 text-xl font-semibold cursor-pointer transition-all duration-200 ease-out hover:bg-[#75ac4b] hover:scale-105 hover:shadow-lg active:scale-95">
+        <button onClick={() => navigate('/game')} className="text-white bg-[#74ab49] rounded-sm py-2 px-6 text-xl font-semibold cursor-pointer transition-all duration-200 ease-out hover:bg-[#75ac4b] hover:scale-105 hover:shadow-lg active:scale-95">
           Get Started
         </button>
       </div>

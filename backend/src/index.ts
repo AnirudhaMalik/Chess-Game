@@ -24,7 +24,17 @@ wss.on("connection", function connection(socket) {
         break;
 
       case "Make_Move":
-        gameManager.handleMove(socket,'','');
+        const { from, to } = msg;
+        if (!from || !to) {
+          socket.send(
+            JSON.stringify({
+              type: "ERROR",
+              message: "Missing move coordinates",
+            }),
+          );
+          return;
+        }
+        gameManager.handleMove(socket, from, to);
         break;
 
       default:
