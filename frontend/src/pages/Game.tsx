@@ -1,6 +1,7 @@
+import { Chess, type Square } from "chess.js";
 import { useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
-import { Chess, type Square } from "chess.js";
+import type { onPieceDropProps } from "./types";
 
 export const Game = () => {
   const [allowDragging, setAllowDragging] = useState(true);
@@ -13,27 +14,23 @@ export const Game = () => {
     sourceSquare,
     targetSquare,
     piece,
-  }: {
-    sourceSquare: string;
-    targetSquare: string | null;
-    piece: { pieceType: string };
-  }) => {
-    if (!targetSquare) return false;
+  }: onPieceDropProps) => {
+    if (!targetSquare || !piece) return false;
 
-    const turn = chessRef.current.turn();
+    const isTurn = chessRef.current.turn();
+    console.log(isTurn);
     const pieceOnSquare = chessRef.current.get(sourceSquare as Square);
     if (!pieceOnSquare) return false;
 
     const color = pieceOnSquare.color;
+    console.log(color);
 
-    if (turn !== color) return false;
+    if (color !== isTurn) return false;
 
     const move = chessRef.current.move({
       from: sourceSquare,
       to: targetSquare,
-      // promotion: piece,
     });
-
     if (move === null) {
       return false;
     } else {
