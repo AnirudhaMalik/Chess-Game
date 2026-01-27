@@ -1,7 +1,7 @@
 import { WebSocketServer } from "ws";
 import { GameManager } from "./gameManager.js";
 
-const wss = new WebSocketServer();
+const wss = new WebSocketServer({ port: 8080 });
 
 const gameManager = new GameManager();
 

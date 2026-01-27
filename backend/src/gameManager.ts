@@ -12,7 +12,7 @@ export class GameManager {
   addUser(socket: WebSocket) {
     const isExisting = this.connectedUser.has(socket);
     if (isExisting) {
-      socket.send("User already exists");
+      socket.send(JSON.stringify("User already exists"));
       return;
     }
     const userId = uniqueIdGenerator(10);
@@ -21,13 +21,13 @@ export class GameManager {
       socket: socket,
     });
 
-    socket.send("User added to the connected User");
+    socket.send(JSON.stringify("User added to the connected User"));
   }
 
   removeUser(socket: WebSocket) {
     const user = this.connectedUser.get(socket);
     if (!user) {
-      socket.send("User do not exists");
+      socket.send(JSON.stringify("User do not exists"));
       return;
     }
     this.waitingUser.delete(socket);
@@ -58,18 +58,18 @@ export class GameManager {
   initGame(socket: WebSocket) {
     const isExisting = this.connectedUser.has(socket);
     if (!isExisting) {
-      socket.send("User do not exists");
+      socket.send(JSON.stringify("User do not exists"));
       return;
     }
     const isWaiting = this.waitingUser.has(socket);
     if (isWaiting) {
-      socket.send("User already in queue");
+      socket.send(JSON.stringify("User already in queue"));
       return;
     }
     this.waitingUser.add(socket);
 
     if (this.waitingUser.size < 2) {
-      socket.send("Waiting for another user");
+      socket.send(JSON.stringify("Waiting for another user"));
       return;
     }
     const iterator = this.waitingUser.values();
@@ -78,7 +78,7 @@ export class GameManager {
     const player2 = iterator.next().value;
 
     if (!player1 || !player2) {
-      socket.send("Not enought valid user");
+      socket.send(JSON.stringify("Not enought valid user"));
       return;
     }
 
@@ -133,13 +133,13 @@ export class GameManager {
   handleMove(socket: WebSocket, from: string, to: string) {
     const user = this.connectedUser.get(socket);
     if (!user || !user.gameId) {
-      socket.send("User doesn't exists");
+      socket.send(JSON.stringify("User doesn't exists"));
       return;
     }
 
     const game = this.games.get(user?.gameId);
     if (!game || game.currentStatus !== "active") {
-      socket.send("Game is not active");
+      socket.send(JSON.stringify("Game is not active"));
       return;
     }
 
@@ -151,10 +151,10 @@ export class GameManager {
     // }
 
     if (game.currentTurn === "white" && socket !== game.player1) {
-      socket.send("Not your turn");
+      socket.send(JSON.stringify("Not your turn"));
       return;
     } else if (game.currentTurn === "black" && socket !== game.player2) {
-      socket.send("Not your turn");
+      socket.send(JSON.stringify("Not your turn"));
       return;
     }
 
@@ -228,7 +228,7 @@ export class GameManager {
       const u2 = this.connectedUser.get(game.player2);
 
       if (!u1 || !u1.gameId || !u2 || !u2.gameId) {
-        socket.send("User1 and User2 donot exists");
+        socket.send(JSON.stringify("User1 and User2 donot exists"));
         return;
       }
       this.games.delete(u1.gameId);
