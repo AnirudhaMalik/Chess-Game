@@ -1,22 +1,10 @@
+import type { Chess } from "chess.js";
 import { WebSocket } from "ws";
-import { Chess } from "chess.js";
 
 export type UserId = string;
 export type GameId = string;
-export type Color = "black" | "white";
-export type Status = "waiting" | "active" | "finished";
-
-export interface Game {
-  id: GameId;
-  player1: WebSocket;
-  player2: WebSocket;
-  player1Color: Color;
-  player2Color: Color;
-  gameStatus: Status;
-  chess: Chess;
-  currentTimeStamp?: Date;
-  currentTurn?: Color;
-}
+export type Status = "active" | "finished";
+export type Color = "white" | "black";
 
 export interface User {
   id: UserId;
@@ -24,8 +12,11 @@ export interface User {
   gameId?: GameId;
 }
 
-export interface Player {
-  id: WebSocket;
+export interface Game {
   gameId: GameId;
-  color: Color;
+  player1: WebSocket;
+  player2: WebSocket;
+  currentStatus: Status;
+  currentTurn: Color;
+  chess: Chess;
 }

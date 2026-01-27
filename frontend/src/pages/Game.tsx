@@ -1,42 +1,31 @@
-import { Chess, type Square } from "chess.js";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import type { onPieceDropProps } from "./types";
+import { useWSContext } from "../context/WebSocketContext";
 
 export const Game = () => {
   const [allowDragging, setAllowDragging] = useState(true);
   const [position, setPosition] = useState(
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
   );
-  const chessRef = useRef(new Chess());
+  const { wsRef, gamePayload } = useWSContext();
+
+  useEffect(() => {
+    console.log(gamePayload);
+  }, []);
 
   const onPieceDrop = ({
     sourceSquare,
     targetSquare,
     piece,
   }: onPieceDropProps) => {
-    if (!targetSquare || !piece) return false;
+    wsRef.current?.send(JSON.stringify({
+      type:'MAKE_MOVE',
+      
+    }))
 
-    const isTurn = chessRef.current.turn();
-    console.log(isTurn);
-    const pieceOnSquare = chessRef.current.get(sourceSquare as Square);
-    if (!pieceOnSquare) return false;
 
-    const color = pieceOnSquare.color;
-    console.log(color);
-
-    if (color !== isTurn) return false;
-
-    const move = chessRef.current.move({
-      from: sourceSquare,
-      to: targetSquare,
-    });
-    if (move === null) {
-      return false;
-    } else {
-      setPosition(chessRef.current.fen());
-      return true;
-    }
+    
   };
 
   const chessboardOptions = {

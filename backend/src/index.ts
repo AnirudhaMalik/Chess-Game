@@ -1,14 +1,13 @@
 import { WebSocketServer } from "ws";
 import { GameManager } from "./gameManager.js";
 
-const wss = new WebSocketServer({ port: 8080 });
+const wss = new WebSocketServer();
 
 const gameManager = new GameManager();
 
 wss.on("connection", function connection(socket) {
-  console.log("New Client connected");
-  socket.on("error", function err(error) {
-    console.log(error.message);
+  socket.on("error", function error(err) {
+    console.log(err);
   });
 
   socket.on("message", function message(data) {
@@ -18,11 +17,9 @@ wss.on("connection", function connection(socket) {
       case "ADD_USER":
         gameManager.addUser(socket);
         break;
-
       case "INIT_GAME":
         gameManager.initGame(socket);
         break;
-
       case "MAKE_MOVE":
         const { from, to } = msg;
         if (!from || !to) {
@@ -36,7 +33,8 @@ wss.on("connection", function connection(socket) {
         }
         gameManager.handleMove(socket, from, to);
         break;
-
+      case "REMOVE_USER":
+        gameManager.removeUser(socket);
       default:
         socket.send(
           JSON.stringify({

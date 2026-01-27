@@ -3,13 +3,21 @@ import {
   useContext,
   useEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router-dom";
 
+interface GamePayload {
+  type: string;
+  gameId: string;
+  color: string;
+}
+
 interface WebSocketContextType {
   wsRef: React.RefObject<WebSocket | null>;
   handleGettingStarted: () => void;
+  gamePayload: GamePayload | null;
 }
 
 interface WebSocketProviderProps {
@@ -19,6 +27,7 @@ interface WebSocketProviderProps {
 const websocket = createContext<WebSocketContextType | null>(null);
 
 export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
+  const [gamePayload, setGamePayload] = useState<GamePayload | null>(null);
   const navigate = useNavigate();
   const wsRef = useRef<WebSocket | null>(null);
 
@@ -36,7 +45,12 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       const data = JSON.parse(event.data.toString());
 
       if (data.type === "GAME_START") {
-        navigate("/");
+        setGamePayload({
+          type: data.type,
+          gameId: data.gameId,
+          color: data.color,
+        });
+        navigate("/game");
       }
     };
 
@@ -63,6 +77,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
   const value: WebSocketContextType = {
     wsRef,
     handleGettingStarted,
+    gamePayload,
   };
   return <websocket.Provider value={value}>{children}</websocket.Provider>;
 };
