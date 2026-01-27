@@ -1,32 +1,40 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import type { onPieceDropProps } from "./types";
 import { useWSContext } from "../context/WebSocketContext";
 
 export const Game = () => {
   const [allowDragging, setAllowDragging] = useState(true);
-  const [position, setPosition] = useState(
-    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
-  );
-  const { wsRef, gamePayload } = useWSContext();
-
-  useEffect(() => {
-    console.log(gamePayload);
-  }, []);
+  const { wsRef, position, turn, gamePayload } = useWSContext();
 
   const onPieceDrop = ({
     sourceSquare,
     targetSquare,
-    piece,
+    // piece,
   }: onPieceDropProps) => {
-    wsRef.current?.send(JSON.stringify({
-      type:'MAKE_MOVE',
-      
-    }))
-
-
-    
+    wsRef.current?.send(
+      JSON.stringify({
+        type: "MAKE_MOVE",
+        from: sourceSquare,
+        to: targetSquare,
+      }),
+    );
+    console.log("Current position:", position);
+    return true;
   };
+
+  useEffect(() => {
+    if (!gamePayload) {
+      setAllowDragging(false);
+      return;
+    }
+
+    const isMyTurn =
+      (turn === "white" && gamePayload.color === "white") ||
+      (turn === "black" && gamePayload.color === "black");
+
+    setAllowDragging(isMyTurn);
+  }, [turn, gamePayload]);
 
   const chessboardOptions = {
     allowDragging,

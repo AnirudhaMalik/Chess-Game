@@ -35,6 +35,7 @@ wss.on("connection", function connection(socket) {
         break;
       case "REMOVE_USER":
         gameManager.removeUser(socket);
+        break;
       default:
         socket.send(
           JSON.stringify({

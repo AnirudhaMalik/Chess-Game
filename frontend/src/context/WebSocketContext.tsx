@@ -1,28 +1,11 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-interface GamePayload {
-  type: string;
-  gameId: string;
-  color: string;
-}
-
-interface WebSocketContextType {
-  wsRef: React.RefObject<WebSocket | null>;
-  handleGettingStarted: () => void;
-  gamePayload: GamePayload | null;
-}
-
-interface WebSocketProviderProps {
-  children: ReactNode;
-}
+import type {
+  GamePayload,
+  WebSocketContextType,
+  WebSocketProviderProps,
+  Turn,
+} from "../pages/types";
 
 const websocket = createContext<WebSocketContextType | null>(null);
 
@@ -30,8 +13,13 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
   const [gamePayload, setGamePayload] = useState<GamePayload | null>(null);
   const navigate = useNavigate();
   const wsRef = useRef<WebSocket | null>(null);
+  const [position, setPosition] = useState(
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+  );
+  const [turn, setTurn] = useState<Turn>("white");
 
   useEffect(() => {
+    if (wsRef.current) return;
     wsRef.current = new WebSocket("ws://localhost:8080");
 
     //Connect to the backend websocket
@@ -43,14 +31,41 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     //Receives INIT_GAME message
     wsRef.current.onmessage = (event) => {
       const data = JSON.parse(event.data.toString());
+      console.log("WebSocket message received:", data);
 
-      if (data.type === "GAME_START") {
-        setGamePayload({
-          type: data.type,
-          gameId: data.gameId,
-          color: data.color,
-        });
-        navigate("/game");
+      switch (data.type) {
+        case "GAME_START":
+          setPosition(data.fen);
+          setGamePayload({
+            type: data.type,
+            gameId: data.gameId,
+            color: data.color,
+            fen: data.fen,
+          });
+          navigate("/game");
+          break;
+
+        case "INVALID_MOVE":
+          console.log("Invalid Move");
+          break;
+
+        case "MOVE_MADE":
+          const { fen, nextTurn } = data;
+          console.log(
+            "MOVE_MADE received! New FEN:",
+            fen,
+            "Next turn:",
+            nextTurn,
+          );
+          setPosition(fen);
+          setTurn(nextTurn);
+          break;
+
+        case "USER_ADDED":
+          break;
+
+        case "ERROR":
+          break;
       }
     };
 
@@ -62,7 +77,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         wsRef.current.close();
       }
     };
-  }, [navigate]);
+  }, []);
 
   const handleGettingStarted = () => {
     if (!wsRef.current) return;
@@ -78,6 +93,8 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     wsRef,
     handleGettingStarted,
     gamePayload,
+    turn,
+    position,
   };
   return <websocket.Provider value={value}>{children}</websocket.Provider>;
 };
