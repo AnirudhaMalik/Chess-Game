@@ -1,35 +1,7 @@
-import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useWSContext } from "../context/WebSocketContext";
 
 export const Home = () => {
-  const navigate = useNavigate();
-  const wsRef = useRef<WebSocket | null>(null);
-
-  useEffect(() => {
-    wsRef.current = new WebSocket("ws://localhost:8080");
-    wsRef.current.onopen = () => {
-      if (wsRef.current?.readyState !== WebSocket.OPEN) return;
-      wsRef.current.send(JSON.stringify({ type: "ADD_USER" }));
-    };
-
-    wsRef.current.onmessage = (event) => {
-      const data = JSON.parse(event.data.toString());
-
-      if (data.type === "GAME_START") {
-        navigate("/game");
-      }
-    };
-  }, []);
-
-  const handleGettingStarted = () => {
-    if (!wsRef.current) return;
-
-    if (wsRef.current.readyState !== WebSocket.OPEN) {
-      console.log("WebSocket not ready yet");
-      return;
-    }
-    wsRef.current.send(JSON.stringify({ type: "INIT_GAME" }));
-  };
+  const { handleGettingStarted } = useWSContext();
 
   return (
     <div className="h-screen bg-slate-900 flex justify-center items-center gap-12">
