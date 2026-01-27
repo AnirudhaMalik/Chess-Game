@@ -15,7 +15,7 @@ wss.on("connection", function connection(socket) {
     const msg = JSON.parse(data.toString());
 
     switch (msg.type) {
-      case "Add_USER":
+      case "ADD_USER":
         gameManager.addUser(socket);
         break;
 
@@ -23,7 +23,7 @@ wss.on("connection", function connection(socket) {
         gameManager.initGame(socket);
         break;
 
-      case "Make_Move":
+      case "MAKE_MOVE":
         const { from, to } = msg;
         if (!from || !to) {
           socket.send(
