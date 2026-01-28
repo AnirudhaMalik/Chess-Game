@@ -1,27 +1,15 @@
-import type { ReactNode } from "react";
-
-export interface onPieceDropProps {
-  sourceSquare: string;
-  targetSquare: string | null;
-}
-
 export interface GamePayload {
-  type: string;
   gameId: string;
-  color: string;
+  color: "black" | "white";
   fen: string;
 }
 
-export interface WebSocketContextType {
-  wsRef: React.RefObject<WebSocket | null>;
-  handleGettingStarted: () => void;
-  gamePayload: GamePayload | null;
+export interface Values {
+  startGame: () => void;
+  isWaiting: Boolean;
   position: string;
+  invalidInput: string;
+  gamePayload: GamePayload | null;
   turn: string;
+  handleMove: (sourceSquare: string, targetSquare: string) => void;
 }
-
-export interface WebSocketProviderProps {
-  children: ReactNode;
-}
-
-export type Turn = "white" | "black" | "w" | "b";

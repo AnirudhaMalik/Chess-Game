@@ -1,109 +1,127 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router-dom";
-import type {
-  GamePayload,
-  WebSocketContextType,
-  WebSocketProviderProps,
-  Turn,
-} from "../pages/types";
+import type { GamePayload, Values } from "../pages/types";
 
-const websocket = createContext<WebSocketContextType | null>(null);
+const wss = createContext<Values | null>(null);
 
-export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
+export const WSProvider = ({ children }: { children: ReactNode }) => {
   const [gamePayload, setGamePayload] = useState<GamePayload | null>(null);
-  const navigate = useNavigate();
-  const wsRef = useRef<WebSocket | null>(null);
+  const [isWaiting, setIsWaiting] = useState(false);
+  const [invalidInput, setInvalidInput] = useState("");
+  const [turn, setTurn] = useState("");
   const [position, setPosition] = useState(
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
   );
-  const [turn, setTurn] = useState<Turn>("white");
+  const [gameOver, setGameOver] = useState(false);
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (wsRef.current) return;
     wsRef.current = new WebSocket("ws://localhost:8080");
 
-    //Connect to the backend websocket
     wsRef.current.onopen = () => {
-      if (wsRef.current?.readyState !== WebSocket.OPEN) return;
-      wsRef.current.send(JSON.stringify({ type: "ADD_USER" }));
+      wsRef.current?.send(JSON.stringify({ type: "ADD_USER" }));
     };
 
-    //Receives INIT_GAME message
     wsRef.current.onmessage = (event) => {
-      const data = JSON.parse(event.data.toString());
-      console.log("WebSocket message received:", data);
+      const data = JSON.parse(event.data);
+      console.log(data);
+      console.log(data.type);
 
       switch (data.type) {
         case "GAME_START":
-          setPosition(data.fen);
+          setIsWaiting(false);
           setGamePayload({
-            type: data.type,
             gameId: data.gameId,
             color: data.color,
             fen: data.fen,
           });
+          setTurn("white");
+          if (data.fen) {
+            setPosition(data.fen);
+          }
+          navigate("/game");
+          console.log(gamePayload);
+          break;
+        case "WAITING":
+          setIsWaiting(true);
           navigate("/game");
           break;
-
-        case "INVALID_MOVE":
-          console.log("Invalid Move");
+        case "INVALID_INPUT":
+          setInvalidInput(data.message);
           break;
-
         case "MOVE_MADE":
-          const { fen, nextTurn } = data;
-          console.log(
-            "MOVE_MADE received! New FEN:",
-            fen,
-            "Next turn:",
-            nextTurn,
-          );
-          setPosition(fen);
-          setTurn(nextTurn);
+          setTurn(data.nextTurn);
+          setPosition(data.fen);
+          console.log(turn);
+          console.log(position);
           break;
-
-        case "USER_ADDED":
-          break;
-
-        case "ERROR":
+        case "GAME_OVER":
+          setGameOver(true);
           break;
       }
     };
+  }, [navigate]);
 
-    wsRef.current.onerror = (error) => {
-      console.error("WebSocket error:", error);
-    };
-    return () => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.close();
-      }
-    };
-  }, []);
-
-  const handleGettingStarted = () => {
+  const startGame = () => {
     if (!wsRef.current) return;
-
-    if (wsRef.current.readyState !== WebSocket.OPEN) {
-      console.log("WebSocket not ready yet");
-      return;
-    }
     wsRef.current.send(JSON.stringify({ type: "INIT_GAME" }));
   };
 
-  const value: WebSocketContextType = {
-    wsRef,
-    handleGettingStarted,
-    gamePayload,
-    turn,
-    position,
+  const handleMove = (sourceSquare: string, targetSquare: string) => {
+    if (!wsRef.current) return;
+    wsRef.current.send(
+      JSON.stringify({
+        type: "MAKE_MOVE",
+        from: sourceSquare,
+        to: targetSquare,
+      }),
+    );
   };
-  return <websocket.Provider value={value}>{children}</websocket.Provider>;
+
+  const value: Values = {
+    startGame,
+    isWaiting,
+    position,
+    turn,
+    invalidInput,
+    handleMove,
+    gamePayload,
+  };
+
+  if (gameOver) {
+    return (
+      <div className="h-screen w-screen bg-slate-900 flex flex-col gap-2 items-center justify-center">
+        <h1 className="text-white text-xl">Game Over</h1>
+        <button
+          onClick={() => {
+            navigate("/");
+            window.location.reload();
+          }}
+          className="mt-4 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-all"
+        >
+          New Game
+        </button>
+      </div>
+    );
+  }
+
+  return <wss.Provider value={value}>{children}</wss.Provider>;
 };
 
 export const useWSContext = () => {
-  const context = useContext(websocket);
-
+  const context = useContext(wss);
   if (!context) {
-    throw new Error("useWSContext must be used within WebSocketProvider");
+    throw new Error("useWSContext must be used within WSProvider");
   }
   return context;
 };

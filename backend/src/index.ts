@@ -18,6 +18,7 @@ wss.on("connection", function connection(socket) {
         gameManager.addUser(socket);
         break;
       case "INIT_GAME":
+        console.log('INIT_GAME INITIATED')
         gameManager.initGame(socket);
         break;
       case "MAKE_MOVE":
@@ -43,6 +44,7 @@ wss.on("connection", function connection(socket) {
             message: "Unknown message type",
           }),
         );
+        break;
     }
   });
 });

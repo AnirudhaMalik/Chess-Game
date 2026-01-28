@@ -20,3 +20,5 @@ export interface Game {
   currentTurn: Color;
   chess: Chess;
 }
+
+

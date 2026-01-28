@@ -12,7 +12,12 @@ export class GameManager {
   addUser(socket: WebSocket) {
     const isExisting = this.connectedUser.has(socket);
     if (isExisting) {
-      // socket.send(JSON.stringify("User already exists"));
+      socket.send(
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "User already exists",
+        }),
+      );
       return;
     }
     const userId = uniqueIdGenerator(10);
@@ -21,15 +26,20 @@ export class GameManager {
       socket: socket,
     });
 
-    socket.send(JSON.stringify({ type: "USER_ADDED", userId }));
+    socket.send(JSON.stringify({ type: "USER_ADDED" }));
+    console.log("user added");
   }
 
   removeUser(socket: WebSocket) {
     const user = this.connectedUser.get(socket);
     if (!user) {
       socket.send(
-        JSON.stringify({ type: "ERROR", message: "User does not exist" }),
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "User does not exist",
+        }),
       );
+
       return;
     }
     this.waitingUser.delete(socket);
@@ -60,19 +70,32 @@ export class GameManager {
   initGame(socket: WebSocket) {
     const isExisting = this.connectedUser.has(socket);
     if (!isExisting) {
-      // socket.send(JSON.stringify("User do not exists"));
+      socket.send(
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "User do not exists",
+        }),
+      );
       return;
     }
     const isWaiting = this.waitingUser.has(socket);
     if (isWaiting) {
-      // socket.send(JSON.stringify("User already in queue"));
+      socket.send(
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "User already in queue",
+        }),
+      );
       return;
     }
     this.waitingUser.add(socket);
 
     if (this.waitingUser.size < 2) {
       socket.send(
-        JSON.stringify({ type: "WAITING", message: "Waiting for opponent" }),
+        JSON.stringify({
+          type: "WAITING",
+          message: "Waiting for another user",
+        }),
       );
       return;
     }
@@ -82,7 +105,12 @@ export class GameManager {
     const player2 = iterator.next().value;
 
     if (!player1 || !player2) {
-      // socket.send(JSON.stringify("Not enought valid user"));
+      socket.send(
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "Not enought valid user",
+        }),
+      );
       return;
     }
 
@@ -140,15 +168,24 @@ export class GameManager {
     const user = this.connectedUser.get(socket);
     if (!user || !user.gameId) {
       socket.send(
-        JSON.stringify({ type: "ERROR", message: "User doesn't exist" }),
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "User doesn't exists",
+        }),
       );
       return;
     }
 
+    console.log("From:", from);
+    console.log("To:", to);
+
     const game = this.games.get(user?.gameId);
     if (!game || game.currentStatus !== "active") {
       socket.send(
-        JSON.stringify({ type: "ERROR", message: "Game is not active" }),
+        JSON.stringify({
+          type: "INVALID_INPUT",
+          message: "Game is not active",
+        }),
       );
       return;
     }
@@ -161,10 +198,14 @@ export class GameManager {
     // }
 
     if (game.currentTurn === "white" && socket !== game.player1) {
-      socket.send(JSON.stringify({ type: "ERROR", message: "Not your turn" }));
+      socket.send(
+        JSON.stringify({ type: "INVALID_INPUT", message: "Not your turn" }),
+      );
       return;
     } else if (game.currentTurn === "black" && socket !== game.player2) {
-      socket.send(JSON.stringify({ type: "ERROR", message: "Not your turn" }));
+      socket.send(
+        JSON.stringify({ type: "INVALID_INPUT", message: "Not your turn" }),
+      );
       return;
     }
 
@@ -240,10 +281,11 @@ export class GameManager {
       if (!u1 || !u1.gameId || !u2 || !u2.gameId) {
         socket.send(
           JSON.stringify({
-            type: "ERROR",
-            message: "User1 and User2 do not exist",
+            type: "INVALID_INPUT",
+            message: "One or more users do not exist",
           }),
         );
+
         return;
       }
       this.games.delete(u1.gameId);
