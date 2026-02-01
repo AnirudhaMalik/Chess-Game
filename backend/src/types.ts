@@ -19,6 +19,10 @@ export interface Game {
   currentStatus: Status;
   currentTurn: Color;
   chess: Chess;
+  whiteRemainingTime:number,
+  blackRemainingTime:number,
+  lastMoveTimestamp: number,
+  timeStarted:boolean,
 }
 
 

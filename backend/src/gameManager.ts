@@ -134,7 +134,13 @@ export class GameManager {
       currentStatus: "active",
       currentTurn: "white",
       chess: chess,
+      timeStarted: true,
+      whiteRemainingTime: 600000,
+      blackRemainingTime: 600000,
+      lastMoveTimestamp: Date.now(),
     });
+
+    const gm = this.games.get(gameId);
 
     player1.send(
       JSON.stringify({
@@ -142,6 +148,10 @@ export class GameManager {
         gameId,
         color: "white",
         fen: chess.fen(),
+        whiteRemainingTime: gm?.whiteRemainingTime,
+        blackRemainingTime: gm?.blackRemainingTime,
+        lastMoveTimeStamp: gm?.lastMoveTimestamp,
+        timeStarted: gm?.timeStarted,
       }),
     );
     player2.send(
@@ -150,6 +160,10 @@ export class GameManager {
         gameId,
         color: "black",
         fen: chess.fen(),
+        whiteRemainingTime: gm?.whiteRemainingTime,
+        blackRemainingTime: gm?.blackRemainingTime,
+        lastMoveTimeStamp: gm?.lastMoveTimestamp,
+        timeStarted: gm?.timeStarted,
       }),
     );
 
@@ -158,6 +172,7 @@ export class GameManager {
 
     if (user1) user1.gameId = gameId;
     if (user2) user2.gameId = gameId;
+    this.startGameInterval(gameId);
   }
 
   private isValidSquare(square: unknown): square is Square {
@@ -189,13 +204,6 @@ export class GameManager {
       );
       return;
     }
-
-    // let playerTurn: WebSocket | null = null;
-    // if (socket === game.player1) {
-    //   playerTurn = game.player1;//white
-    // } else {
-    //   playerTurn = game.player2;//black
-    // }
 
     if (game.currentTurn === "white" && socket !== game.player1) {
       socket.send(
@@ -229,41 +237,64 @@ export class GameManager {
       return;
     }
 
-    let move;
-    try {
-      move = game.chess.move({ from, to });
-    } catch (error) {
-      socket.send(
-        JSON.stringify({
-          type: "INVALID_MOVE",
-          reason: "Illegal move",
-        }),
-      );
-      return;
+    const timeElapsed = Date.now() - game.lastMoveTimestamp;
+    if (game.currentTurn === "white") {
+      game.whiteRemainingTime -= timeElapsed;
+    } else {
+      game.blackRemainingTime -= timeElapsed;
     }
 
-    if (!move) {
-      socket.send(
-        JSON.stringify({
-          type: "INVALID_MOVE",
-          reason: "Illegal Move",
-        }),
-      );
-      return;
+    if (game.blackRemainingTime <= 0 || game.whiteRemainingTime <= 0) {
+      const winner = game.blackRemainingTime <= 0 ? "white" : "black";
+      const payLoad = JSON.stringify({
+        type: "GAME_OVER",
+        message: winner + " won",
+      });
+      game.player1.send(payLoad);
+      game.player2.send(payLoad);
+      game.currentStatus = "finished";
+    } else {
+      let move;
+      try {
+        move = game.chess.move({ from, to });
+      } catch (error) {
+        socket.send(
+          JSON.stringify({
+            type: "INVALID_MOVE",
+            reason: "Illegal move",
+          }),
+        );
+        return;
+      }
+
+      if (!move) {
+        socket.send(
+          JSON.stringify({
+            type: "INVALID_MOVE",
+            reason: "Illegal Move",
+          }),
+        );
+        return;
+      }
+
+      game.currentTurn = game.currentTurn === "white" ? "black" : "white";
+      game.lastMoveTimestamp = Date.now();
+
+      const payload = JSON.stringify({
+        type: "MOVE_MADE",
+        from,
+        to,
+        nextTurn: game.currentTurn,
+        fen: game.chess.fen(),
+        whiteRemainingTime: game?.whiteRemainingTime,
+        blackRemainingTime: game?.blackRemainingTime,
+        lastMoveTimeStamp: game?.lastMoveTimestamp,
+        timeStarted: game?.timeStarted,
+      });
+
+      game.player1.send(payload);
+      game.player2.send(payload);
     }
-
-    game.currentTurn = game.currentTurn === "white" ? "black" : "white";
-
-    const payload = JSON.stringify({
-      type: "MOVE_MADE",
-      from,
-      to,
-      nextTurn: game.currentTurn,
-      fen: game.chess.fen(),
-    });
-
-    game.player1.send(payload);
-    game.player2.send(payload);
 
     if (game.chess.isGameOver()) {
       const result = JSON.stringify({
@@ -293,4 +324,46 @@ export class GameManager {
       delete u2.gameId;
     }
   }
+
+  private startGameInterval = (gameId: GameId) => {
+    const interval = setInterval(() => {
+      const game = this.games.get(gameId);
+
+      if (!game || game.currentStatus !== "active") {
+        clearInterval(interval);
+        return;
+      }
+
+      const timeElapsed = Date.now() - game.lastMoveTimestamp;
+      const currentTime =
+        game.currentTurn === "white"
+          ? game.whiteRemainingTime - timeElapsed
+          : game.blackRemainingTime - timeElapsed;
+
+      if (currentTime <= 0) {
+        const winner = game.currentTurn === "white" ? "black" : "white";
+        game.player1.send(
+          JSON.stringify({
+            type: "GAME_OVER",
+            winner: winner,
+            message: "Time out",
+          }),
+        );
+        game.player2.send(
+          JSON.stringify({
+            type: "GAME_OVER",
+            winner: winner,
+            message: "Time out",
+          }),
+        );
+        game.currentStatus = "finished";
+        const u1 = this.connectedUser.get(game.player1);
+        const u2 = this.connectedUser.get(game.player2);
+        if (u1) delete u1.gameId;
+        if (u2) delete u2.gameId;
+        this.games.delete(gameId);
+        clearInterval(interval);
+      }
+    }, 100);
+  };
 }
