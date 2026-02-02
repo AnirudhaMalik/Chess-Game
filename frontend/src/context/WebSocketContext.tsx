@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import type { GamePayload, Values } from "../pages/types";
+import type { Color, GamePayload, Values } from "../pages/types";
 
 const wss = createContext<Values | null>(null);
 
@@ -15,7 +15,7 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
   const [gamePayload, setGamePayload] = useState<GamePayload | null>(null);
   const [isWaiting, setIsWaiting] = useState(false);
   const [invalidInput, setInvalidInput] = useState("");
-  const [turn, setTurn] = useState("");
+  const [turn, setTurn] = useState<Color>("white");
   const [position, setPosition] = useState(
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
   );

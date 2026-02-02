@@ -2,12 +2,12 @@ import { Chessboard } from "react-chessboard";
 import { useWSContext } from "../context/WebSocketContext";
 import { Timer } from "../components/Timer";
 import { useEffect, useState } from "react";
-import type { TimerArg } from "./types";
+import type { Color, TimerArg } from "./types";
 
 export const Game = () => {
   const { isWaiting, position, handleMove, gamePayload, turn } = useWSContext();
   const [timerArg, setTimerArg] = useState<TimerArg | null>(null);
-  const boardOrientation = gamePayload?.color === "black" ? "black" : "white";
+  const boardOrientation:Color = gamePayload?.color === "black" ? "black" : "white";
 
   useEffect(() => {
     if (!gamePayload) return;
@@ -45,15 +45,15 @@ export const Game = () => {
     onPieceDrop,
     boardOrientation,
   };
-  if (!timerArg) return;
+  if (!timerArg) return null;
   return (
     <div className="h-screen bg-slate-900 flex  items-center justify-center p-8">
       <div className="w-full max-w-xl">
-        <Timer color={timerArg?.opponentColor} />
+        <Timer color={timerArg?.opponentColor} activeTurn={turn} />
         <div className="my-2">
           <Chessboard options={chessboardInputs} />
         </div>
-        <Timer color={timerArg?.color} />
+        <Timer color={timerArg?.color} activeTurn={turn} />
       </div>
     </div>
   );

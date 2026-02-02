@@ -2,24 +2,24 @@ import { useEffect, useState } from "react";
 import { useWSContext } from "../context/WebSocketContext";
 import type { TimerProps } from "../pages/types";
 
-export const Timer = ({ color }: TimerProps) => {
+export const Timer = ({ color, activeTurn }: TimerProps) => {
   const { gamePayload, turn } = useWSContext();
   const [timer, setTimer] = useState<number | null>(null);
 
   useEffect(() => {
     if (!gamePayload) return;
 
-    setTimer(
+    const initialTime =
       color === "white"
         ? gamePayload.whiteRemainingTime
-        : gamePayload.blackRemainingTime,
-    );
-  }, [gamePayload, color]);
+        : gamePayload.blackRemainingTime;
 
-  console.log(gamePayload?.currentTurn);
+    setTimer(initialTime);
+  }, [gamePayload]);
+
   useEffect(() => {
     if (timer == null) return;
-    if (color != gamePayload?.currentTurn) return;
+    if (color != activeTurn) return;
 
     const interval = setInterval(() => {
       setTimer((prev) => {
@@ -27,10 +27,12 @@ export const Timer = ({ color }: TimerProps) => {
         return prev - 1000;
       });
     }, 1000);
+
     return () => clearInterval(interval);
-  }, [timer, color, turn]);
+  }, [activeTurn, color,timer]);
 
   if (timer === null) return null;
+
   const minutes = Math.floor(timer / 60000);
   const seconds = Math.floor((timer % 60000) / 1000);
 

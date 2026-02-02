@@ -8,7 +8,6 @@ export class GameManager {
   private waitingUser: Set<WebSocket> = new Set();
   private games: Map<GameId, Game> = new Map();
 
-  //Adds user to the connected Users
   addUser(socket: WebSocket) {
     const isExisting = this.connectedUser.has(socket);
     if (isExisting) {
@@ -64,9 +63,6 @@ export class GameManager {
     this.connectedUser.delete(socket);
   }
 
-  //Adds user to the initMove and checks if the game can start
-  //If waitingUser size < 2 ---> returns
-  //If waitingUser size >= 2 ----> calls createGame
   initGame(socket: WebSocket) {
     const isExisting = this.connectedUser.has(socket);
     if (!isExisting) {
@@ -120,9 +116,6 @@ export class GameManager {
     this.createGame(player1, player2);
   }
 
-  //Start a game
-  //Create a new game with gameId
-  //Update the gameId in User
   createGame(player1: WebSocket, player2: WebSocket) {
     const gameId = uniqueIdGenerator(10);
     const chess = new Chess();

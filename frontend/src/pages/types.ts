@@ -1,29 +1,32 @@
+export type Color = "white" | "black";
+
 export interface GamePayload {
   gameId: string;
-  color: "black" | "white";
+  color: Color
   fen: string;
   whiteRemainingTime: number;
   blackRemainingTime: number;
   timeStarted: number;
   lastMoveTimestamp: number;
-  currentTurn: "black" | "white";
+  currentTurn: Color;
 }
 
 export interface Values {
   startGame: () => void;
-  isWaiting: Boolean;
+  isWaiting: boolean;
   position: string;
   invalidInput: string;
   gamePayload: GamePayload | null;
-  turn: string;
+  turn: Color;
   handleMove: (sourceSquare: string, targetSquare: string) => void;
 }
 
 export type TimerProps = {
-  color: 'white' | 'black'
-}
+  color: Color;
+  activeTurn: Color;
+};
 
 export type TimerArg = {
-  color: 'white' | 'black',
-  opponentColor: 'white' | 'black'
-}
+  color: Color;
+  opponentColor: Color;
+};
