@@ -126,6 +126,7 @@ export class GameManager {
   createGame(player1: WebSocket, player2: WebSocket) {
     const gameId = uniqueIdGenerator(10);
     const chess = new Chess();
+    console.log("Create Game initiated");
 
     this.games.set(gameId, {
       gameId,
@@ -141,7 +142,6 @@ export class GameManager {
     });
 
     const gm = this.games.get(gameId);
-
     player1.send(
       JSON.stringify({
         type: "GAME_START",
@@ -152,6 +152,7 @@ export class GameManager {
         blackRemainingTime: gm?.blackRemainingTime,
         lastMoveTimeStamp: gm?.lastMoveTimestamp,
         timeStarted: gm?.timeStarted,
+        currentTurn: gm?.currentTurn,
       }),
     );
     player2.send(
@@ -164,6 +165,7 @@ export class GameManager {
         blackRemainingTime: gm?.blackRemainingTime,
         lastMoveTimeStamp: gm?.lastMoveTimestamp,
         timeStarted: gm?.timeStarted,
+        currentTurn: gm?.currentTurn,
       }),
     );
 
@@ -297,31 +299,9 @@ export class GameManager {
     }
 
     if (game.chess.isGameOver()) {
-      const result = JSON.stringify({
-        type: "GAME_OVER",
+      this.endGame(user.gameId, {
         reason: game.chess.isCheckmate() ? "checkmate" : "draw",
       });
-
-      game.player1.send(result);
-      game.player2.send(result);
-      game.currentStatus = "finished";
-
-      const u1 = this.connectedUser.get(game.player1);
-      const u2 = this.connectedUser.get(game.player2);
-
-      if (!u1 || !u1.gameId || !u2 || !u2.gameId) {
-        socket.send(
-          JSON.stringify({
-            type: "INVALID_INPUT",
-            message: "One or more users do not exist",
-          }),
-        );
-
-        return;
-      }
-      this.games.delete(u1.gameId);
-      delete u1.gameId;
-      delete u2.gameId;
     }
   }
 
@@ -342,28 +322,47 @@ export class GameManager {
 
       if (currentTime <= 0) {
         const winner = game.currentTurn === "white" ? "black" : "white";
-        game.player1.send(
-          JSON.stringify({
-            type: "GAME_OVER",
-            winner: winner,
-            message: "Time out",
-          }),
-        );
-        game.player2.send(
-          JSON.stringify({
-            type: "GAME_OVER",
-            winner: winner,
-            message: "Time out",
-          }),
-        );
-        game.currentStatus = "finished";
-        const u1 = this.connectedUser.get(game.player1);
-        const u2 = this.connectedUser.get(game.player2);
-        if (u1) delete u1.gameId;
-        if (u2) delete u2.gameId;
-        this.games.delete(gameId);
+
+        this.endGame(gameId, {
+          reason: "timeout",
+          winner,
+        });
         clearInterval(interval);
       }
     }, 100);
+    return () => clearInterval(interval);
+  };
+
+  private endGame = (
+    gameId: GameId,
+    payload: { reason: string; winner?: Color },
+  ) => {
+    const game = this.games.get(gameId);
+    if (!game || game.currentStatus !== "active") return;
+    if (!game) return;
+
+    game.player1.send(
+      JSON.stringify({
+        type: "GAME_OVER",
+        ...payload,
+      }),
+    );
+
+    game.player2.send(
+      JSON.stringify({
+        type: "GAME_OVER",
+        ...payload,
+      }),
+    );
+
+    game.currentStatus = "finished";
+
+    const u1 = this.connectedUser.get(game.player1);
+    const u2 = this.connectedUser.get(game.player2);
+
+    if (u1) delete u1.gameId;
+    if (u2) delete u2.gameId;
+
+    this.games.delete(gameId);
   };
 }

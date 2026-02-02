@@ -25,6 +25,13 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    console.log("Gamepayload:", gamePayload);
+    if (gamePayload) {
+      navigate("/game");
+    }
+  }, [gamePayload, navigate]);
+
+  useEffect(() => {
     if (wsRef.current) return;
     wsRef.current = new WebSocket("ws://localhost:8080");
 
@@ -34,8 +41,6 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
 
     wsRef.current.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      console.log(data);
-      console.log(data.type);
 
       switch (data.type) {
         case "GAME_START":
@@ -44,13 +49,16 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
             gameId: data.gameId,
             color: data.color,
             fen: data.fen,
+            blackRemainingTime: data.blackRemainingTime,
+            whiteRemainingTime: data.whiteRemainingTime,
+            lastMoveTimestamp: data.lastMoveTimestamp,
+            timeStarted: data.timeStarted,
+            currentTurn: data.currentTurn,
           });
           setTurn("white");
           if (data.fen) {
             setPosition(data.fen);
           }
-          navigate("/game");
-          console.log(gamePayload);
           break;
         case "WAITING":
           setIsWaiting(true);
