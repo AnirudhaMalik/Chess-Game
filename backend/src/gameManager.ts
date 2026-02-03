@@ -283,7 +283,7 @@ export class GameManager {
         fen: game.chess.fen(),
         whiteRemainingTime: game?.whiteRemainingTime,
         blackRemainingTime: game?.blackRemainingTime,
-        lastMoveTimeStamp: game?.lastMoveTimestamp,
+        lastMoveTimestamp: game?.lastMoveTimestamp,
         timeStarted: game?.timeStarted,
       });
 

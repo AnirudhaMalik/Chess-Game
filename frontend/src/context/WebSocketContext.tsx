@@ -70,6 +70,17 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
         case "MOVE_MADE":
           setTurn(data.nextTurn);
           setPosition(data.fen);
+          setGamePayload((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  whiteRemainingTime: data.whiteRemainingTime,
+                  blackRemainingTime: data.blackRemainingTime,
+                  lastMoveTimestamp: data.lastMoveTimestamp,
+                  currentTurn: data.nextTurn,
+                }
+              : null,
+          );
           console.log(turn);
           console.log(position);
           break;

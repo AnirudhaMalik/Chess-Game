@@ -4,37 +4,50 @@ import type { TimerProps } from "../pages/types";
 
 export const Timer = ({ color, activeTurn }: TimerProps) => {
   const { gamePayload, turn } = useWSContext();
-  const [timer, setTimer] = useState<number | null>(null);
+  const [displayTime, setDisplayTime] = useState<number>(0);
 
   useEffect(() => {
     if (!gamePayload) return;
 
-    const initialTime =
-      color === "white"
-        ? gamePayload.whiteRemainingTime
+    const updateTimer = () => {
+      const baseTime = color === "white" 
+        ? gamePayload.whiteRemainingTime 
         : gamePayload.blackRemainingTime;
 
-    setTimer(initialTime);
-  }, [gamePayload]);
+      if (color === activeTurn && gamePayload.lastMoveTimestamp) {
+        const elapsed = Date.now() - gamePayload.lastMoveTimestamp;
+        setDisplayTime(Math.max(0, baseTime - elapsed));
+      } else {
+        setDisplayTime(baseTime);
+      }
+    };
 
-  useEffect(() => {
-    if (timer == null) return;
-    if (color != activeTurn) return;
-
-    const interval = setInterval(() => {
-      setTimer((prev) => {
-        if (!prev || prev <= 0) return 0;
-        return prev - 1000;
-      });
-    }, 1000);
-
+    updateTimer();
+    
+    const interval = setInterval(updateTimer, 100); // Update every 100ms for smooth countdown
     return () => clearInterval(interval);
-  }, [activeTurn, color,timer]);
+  }, [gamePayload, color, activeTurn]);
 
-  if (timer === null) return null;
+  
 
-  const minutes = Math.floor(timer / 60000);
-  const seconds = Math.floor((timer % 60000) / 1000);
+  // useEffect(() => {
+  //   if (timer == null) return;
+  //   if (color != activeTurn) return;
+
+  //   const interval = setInterval(() => {
+  //     setTimer((prev) => {
+  //       if (!prev || prev <= 0) return 0;
+  //       return prev - 1000;
+  //     });
+  //   }, 1000);
+
+  //   return () => clearInterval(interval);
+  // }, [activeTurn, color, timer]);
+
+  if (displayTime === null) return null;
+
+  const minutes = Math.floor(displayTime / 60000);
+  const seconds = Math.floor((displayTime % 60000) / 1000);
 
   return (
     <div className="text-white border-white border h-10 flex items-center justify-end py-4 ">
