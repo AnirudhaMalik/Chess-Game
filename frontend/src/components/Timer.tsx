@@ -50,8 +50,8 @@ export const Timer = ({ color, activeTurn }: TimerProps) => {
   const seconds = Math.floor((displayTime % 60000) / 1000);
 
   return (
-    <div className="text-white border-white border h-10 flex items-center justify-end py-4 ">
-      <div className="border bg-gray-300 font-semibold text-lg text-gray-800 px-16 py-1 rounded-md">
+    <div className="text-white border-white h-10 flex items-center justify-end py-4 ">
+      <div className="border bg-gray-300 font-semibold text-lg text-gray-800 px-16 py-1">
         {minutes}:{seconds.toString().padStart(2, "0")}
       </div>
     </div>

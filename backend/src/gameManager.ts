@@ -332,7 +332,6 @@ export class GameManager {
   ) => {
     const game = this.games.get(gameId);
     if (!game || game.currentStatus !== "active") return;
-    if (!game) return;
 
     game.player1.send(
       JSON.stringify({
