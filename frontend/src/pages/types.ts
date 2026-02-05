@@ -2,7 +2,7 @@ export type Color = "white" | "black";
 
 export interface GamePayload {
   gameId: string;
-  color: Color
+  color: Color;
   fen: string;
   whiteRemainingTime: number;
   blackRemainingTime: number;
@@ -19,6 +19,7 @@ export interface Values {
   gamePayload: GamePayload | null;
   turn: Color;
   handleMove: (sourceSquare: string, targetSquare: string) => void;
+  gameHistory: Array<string>;
 }
 
 export type TimerProps = {

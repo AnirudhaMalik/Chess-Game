@@ -16,6 +16,7 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
   const [isWaiting, setIsWaiting] = useState(false);
   const [invalidInput, setInvalidInput] = useState("");
   const [turn, setTurn] = useState<Color>("white");
+  const [gameHistory, setGameHistory] = useState<string[]>([]);
   const [position, setPosition] = useState(
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
   );
@@ -68,6 +69,7 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
           setInvalidInput(data.message);
           break;
         case "MOVE_MADE":
+          setGameHistory((prev) => [...prev, data.to]);
           setTurn(data.nextTurn);
           setPosition(data.fen);
           setGamePayload((prev) =>
@@ -115,6 +117,7 @@ export const WSProvider = ({ children }: { children: ReactNode }) => {
     invalidInput,
     handleMove,
     gamePayload,
+    gameHistory,
   };
 
   if (gameOver) {
