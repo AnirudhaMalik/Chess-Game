@@ -11,10 +11,15 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/ws": "^8.18.1",
+    "bcrypt": "^6.0.0",
     "chess.js": "^1.4.0",
+    "dotenv": "^17.2.3",
     "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.1.6",
     "ws": "^8.19.0"
   }
 }

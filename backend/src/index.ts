@@ -1,5 +1,22 @@
 import { WebSocketServer } from "ws";
 import { GameManager } from "./gameManager.js";
+import userRouter from "./routes/user.routes.js";
+import express from "express";
+import dotenv from "dotenv";
+import connectDB from "./db.js";
+dotenv.config();
+
+const app = express();
+
+connectDB();
+const PORT = process.env.PORT || 8000;
+
+app.use(express.json());
+
+//routes
+app.use("/api/v1/user", userRouter);
+
+app.listen(PORT, () => console.log("Express server started"));
 
 const wss = new WebSocketServer({ port: 8080 });
 
@@ -18,7 +35,7 @@ wss.on("connection", function connection(socket) {
         gameManager.addUser(socket);
         break;
       case "INIT_GAME":
-        console.log('INIT_GAME INITIATED')
+        console.log("INIT_GAME INITIATED");
         gameManager.initGame(socket);
         break;
       case "MAKE_MOVE":
